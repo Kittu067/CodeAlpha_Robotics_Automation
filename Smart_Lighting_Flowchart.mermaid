@@ -1,0 +1,52 @@
+flowchart TD
+    A([🔌 SYSTEM START\nPower ON / Boot ESP32]) --> B[Initialize Sensors & Wi-Fi\nConnect to MQTT Broker]
+    B --> C[Read Inputs Every 500ms\n• PIR Motion Sensor\n• BH1750 Lux Level\n• RTC / NTP Time\n• App/Cloud Commands]
+    
+    C --> D{Manual Override\nfrom App?}
+    C --> E{Schedule\nActive?}
+    
+    D -- YES --> F[Execute Manual Command\nON / OFF / Dim / Color]
+    E -- YES --> G[Execute Schedule\nSunrise / Sunset / Timers]
+    
+    D -- NO --> H{Auto Mode:\nMotion Detected?\nPIR Sensor}
+    E -- NO --> H
+    F --> L
+    G --> L
+    
+    H -- YES --> I[Start / Reset\nOccupancy Timer\n5 minutes]
+    H -- NO --> J{Light Currently ON?}
+    
+    I --> K[Read Lux Level\nfrom BH1750]
+    J -- YES --> M{Timer\nExpired?}
+    J -- NO --> N([💡 Keep Light OFF\nEnergy Save])
+    
+    M -- YES --> O([Turn OFF Lights])
+    M -- NO --> P([Keep Light ON])
+    
+    K --> Q{Lux < 300?\nDark Room?}
+    
+    Q -- YES --> R[Turn ON Lights\nCalculate Brightness\n= 300-Lux / 300 × 100%]
+    Q -- NO --> S([Keep Lights OFF\nAmbient Light Sufficient])
+    
+    R --> T[Apply PWM Dimming\nvia TRIAC Dimmer]
+    T --> L[Log Event to Cloud\nTimestamp • State • Energy]
+    
+    O --> L
+    P --> L
+    N --> L
+    S --> L
+    
+    L --> U[Publish MQTT Status\nto Mobile App]
+    U --> V{Alert Condition?\nPower Failure / Sensor Error}
+    
+    V -- YES --> W[📲 Send Push Notification\nto User App]
+    V -- NO --> X([⏱ Wait 500ms])
+    W --> X
+    X --> C
+
+    style A fill:#4CAF50,color:#fff
+    style N fill:#81C784,color:#fff
+    style O fill:#EF5350,color:#fff
+    style R fill:#42A5F5,color:#fff
+    style W fill:#FFA726,color:#fff
+    style S fill:#A5D6A7,color:#333
